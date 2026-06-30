@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="AI-powered road accident detection system with real-time CCTV/webcam analysis using YOLO deep learning.">
+    <title>AI Accident Detection — Real-time Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🚨</text></svg>">
+</head>
+<body>
+
+    <!-- Emergency Overlay -->
+    <div class="emergency-overlay"></div>
+
+    <!-- ═══════════ HEADER ═══════════ -->
+    <header class="header">
+        <div class="header-inner">
+            <div class="logo-group">
+                <div class="logo-icon">🚗</div>
+                <span class="logo-text">Accident Detection AI</span>
+                <span class="logo-badge">YOLO11m-cls</span>
+            </div>
+            <div class="header-right">
+                <div class="header-stat">
+                    <span class="dot"></span>
+                    <span id="header-fps">0 FPS</span>
+                </div>
+                <div class="header-stat">
+                    <span>📊</span>
+                    <span id="header-frames">0 frames</span>
+                </div>
+                <div class="live-indicator">
+                    <span class="rec-dot"></span>
+                    <span>LIVE</span>
+                </div>
+                <button id="sound-toggle" title="Sound On" style="
+                    background: rgba(255,255,255,0.06);
+                    border: 1px solid rgba(255,255,255,0.1);
+                    border-radius: 8px;
+                    color: #f1f5f9;
+                    font-size: 1.1rem;
+                    padding: 6px 10px;
+                    cursor: pointer;
+                    transition: all 0.2s;
+                " onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='rgba(255,255,255,0.06)'">🔊</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ═══════════ MAIN CONTENT ═══════════ -->
+    <main class="main-container">
+
+        <!-- ── Status Banner ── -->
+        <div class="status-banner safe">
+            <div class="status-left">
+                <div class="status-icon">✅</div>
+                <div>
+                    <div class="status-label">INITIALIZING...</div>
+                    <div class="status-sublabel">Waiting for model inference</div>
+                </div>
+            </div>
+            <div class="status-confidence">
+                <div class="confidence-value">0%</div>
+                <div class="confidence-label">Confidence Score</div>
+            </div>
+        </div>
+
+        <!-- ── Live Video Feed ── -->
+        <section class="video-section">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <span class="icon">📹</span>
+                        Live Camera Feed
+                    </div>
+                    <span class="card-badge badge-live">● LIVE</span>
+                </div>
+                <div class="video-wrapper">
+                    <img id="video-feed" src="/video_feed" alt="Live camera feed with accident detection overlay">
+                    <div class="video-overlay-text">YOLO11m-cls • OpenCV</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Statistics Cards ── -->
+        <div class="stats-grid">
+            <div class="stat-card blue">
+                <div class="stat-icon">📊</div>
+                <div class="stat-value" id="stat-total">0</div>
+                <div class="stat-label">Total Frames</div>
+            </div>
+            <div class="stat-card red">
+                <div class="stat-icon">🚨</div>
+                <div class="stat-value" id="stat-accidents">0</div>
+                <div class="stat-label">Accidents</div>
+            </div>
+            <div class="stat-card green">
+                <div class="stat-icon">⚡</div>
+                <div class="stat-value" id="stat-fps">0</div>
+                <div class="stat-label">FPS</div>
+            </div>
+            <div class="stat-card amber">
+                <div class="stat-icon">⏱️</div>
+                <div class="stat-value" id="stat-uptime">00:00:00</div>
+                <div class="stat-label">Uptime</div>
+            </div>
+        </div>
+
+        <!-- ── Confidence Gauge & Probabilities ── -->
+        <section class="probs-section">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <span class="icon">🎯</span>
+                        Model Confidence
+                    </div>
+                </div>
+                <!-- Gauge -->
+                <div class="gauge-container">
+                    <div class="gauge-ring">
+                        <svg viewBox="0 0 140 140">
+                            <circle class="gauge-bg" cx="70" cy="70" r="58"/>
+                            <circle class="gauge-fill safe" cx="70" cy="70" r="58"
+                                    style="stroke-dasharray: 364.4; stroke-dashoffset: 364.4;"/>
+                        </svg>
+                        <div class="gauge-center">
+                            <div class="gauge-percent safe">0%</div>
+                            <div class="gauge-text">Accuracy</div>
+                        </div>
+                    </div>
+                </div>
+                <!-- Probability bars -->
+                <div class="probs-list">
+                    <div class="empty-alerts">
+                        <p style="color: var(--text-muted); font-size: 0.8rem;">Loading model classes...</p>
+                    </div>
+                </div>
+
+                <!-- Accuracy Stats -->
+                <div style="padding: 0.75rem 1.25rem; border-top: 1px solid var(--glass-border); display: flex; justify-content: space-between;">
+                    <div style="text-align: center; flex: 1;">
+                        <div style="font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;">Accident %</div>
+                        <div id="stat-acc-pct" style="font-size: 1.1rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--accent-red);">0%</div>
+                    </div>
+                    <div style="width: 1px; background: var(--glass-border);"></div>
+                    <div style="text-align: center; flex: 1;">
+                        <div style="font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em;">Normal %</div>
+                        <div id="stat-norm-pct" style="font-size: 1.1rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--accent-green);">0%</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── Alert Log ── -->
+        <section class="alert-section">
+            <div class="card" style="display: flex; flex-direction: column; height: 100%;">
+                <div class="card-header">
+                    <div class="card-title">
+                        <span class="icon">🔔</span>
+                        Alert Log
+                    </div>
+                    <span class="card-badge" style="background: rgba(239,68,68,0.1); color: var(--accent-red);" id="alert-count">0 alerts</span>
+                </div>
+                <div class="alert-list">
+                    <div class="empty-alerts">
+                        <div class="icon">🛡️</div>
+                        <p>No accidents detected</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
